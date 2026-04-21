@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/services/alarm_platform_service.dart';
 import '../../../../core/services/storage_service.dart';
 import '../../../../core/utils/logger.dart';
 import '../../data/models/alarm_model.dart';
@@ -28,6 +29,8 @@ class _AlarmEditScreenState extends ConsumerState<AlarmEditScreen> {
   int _maxSnoozes = 3;
   int _snoozeMinutes = 5;
   double _volume = 1.0;
+  String? _soundUri;
+  String? _soundLabel;
   bool _busy = false;
 
   @override
@@ -56,6 +59,8 @@ class _AlarmEditScreenState extends ConsumerState<AlarmEditScreen> {
           _maxSnoozes = a.maxSnoozes;
           _snoozeMinutes = a.snoozeMinutes;
           _volume = a.volume;
+          _soundUri = a.soundUri;
+          _soundLabel = a.soundLabel;
         });
       }
     }
@@ -96,6 +101,8 @@ class _AlarmEditScreenState extends ConsumerState<AlarmEditScreen> {
           maxSnoozes: _maxSnoozes,
           snoozeMinutes: _snoozeMinutes,
           volume: _volume,
+          soundUri: _soundUri,
+          soundLabel: _soundLabel,
         );
     AppLogger.i('alarm saved');
     if (!mounted) return;
@@ -113,6 +120,68 @@ class _AlarmEditScreenState extends ConsumerState<AlarmEditScreen> {
       initialTime: _time,
     );
     if (picked != null) setState(() => _time = picked);
+  }
+
+  Future<void> _pickSound() async {
+    final _SoundChoice? choice = await showModalBottomSheet<_SoundChoice>(
+      context: context,
+      showDragHandle: true,
+      builder: (BuildContext ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            ListTile(
+              leading: const Icon(Icons.notifications_active_outlined),
+              title: const Text('System default alarm'),
+              subtitle: const Text('Your phone\'s built-in alarm tone'),
+              onTap: () => Navigator.of(ctx).pop(_SoundChoice.systemDefault),
+            ),
+            ListTile(
+              leading: const Icon(Icons.music_note_outlined),
+              title: const Text('Pick from device ringtones'),
+              subtitle: const Text('Choose from installed ringtones and alarms'),
+              onTap: () => Navigator.of(ctx).pop(_SoundChoice.ringtone),
+            ),
+            ListTile(
+              leading: const Icon(Icons.folder_open_outlined),
+              title: const Text('Choose audio file from device'),
+              subtitle: const Text('Pick any MP3, M4A, or WAV on your phone'),
+              onTap: () => Navigator.of(ctx).pop(_SoundChoice.audioFile),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+
+    if (choice == null) return;
+
+    switch (choice) {
+      case _SoundChoice.systemDefault:
+        setState(() {
+          _soundUri = null;
+          _soundLabel = null;
+        });
+        return;
+      case _SoundChoice.ringtone:
+        final PickedSound? picked =
+            await AlarmPlatformService.instance.pickSystemRingtone();
+        if (picked == null || !mounted) return;
+        setState(() {
+          _soundUri = picked.uri;
+          _soundLabel = picked.title;
+        });
+        return;
+      case _SoundChoice.audioFile:
+        final PickedSound? picked =
+            await AlarmPlatformService.instance.pickAudioFile();
+        if (picked == null || !mounted) return;
+        setState(() {
+          _soundUri = picked.uri;
+          _soundLabel = picked.title;
+        });
+        return;
+    }
   }
 
   @override
@@ -223,7 +292,13 @@ class _AlarmEditScreenState extends ConsumerState<AlarmEditScreen> {
                     .toList(),
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 16),
+            const _SectionLabel('Sound'),
+            _SoundTile(
+              label: _soundLabel,
+              onTap: _pickSound,
+            ),
+            const SizedBox(height: 16),
             const Text('Volume'),
             Slider(
               value: _volume,
@@ -245,6 +320,72 @@ class _AlarmEditScreenState extends ConsumerState<AlarmEditScreen> {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+enum _SoundChoice { systemDefault, ringtone, audioFile }
+
+class _SoundTile extends StatelessWidget {
+  const _SoundTile({required this.label, required this.onTap});
+  final String? label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool isDefault = label == null || label!.isEmpty;
+    return Material(
+      color: AppColors.cardDark,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: <Widget>[
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withOpacity(0.18),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(Icons.music_note_rounded, color: AppColors.primary),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    const Text(
+                      'Alarm sound',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      isDefault ? 'System default alarm' : label!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Text(
+                'Change',
+                style: TextStyle(
+                  color: AppColors.primary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

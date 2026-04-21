@@ -25,28 +25,10 @@ class _ScannerOverlayState extends State<ScannerOverlay>
   Widget build(BuildContext context) {
     return Stack(
       children: <Widget>[
-        // Dim outside frame
-        ColorFiltered(
-          colorFilter: const ColorFilter.mode(Colors.black54, BlendMode.srcOut),
-          child: Stack(
-            children: <Widget>[
-              Container(
-                decoration: const BoxDecoration(
-                  color: Colors.black,
-                  backgroundBlendMode: BlendMode.dstOut,
-                ),
-              ),
-              Center(
-                child: Container(
-                  width: widget.size,
-                  height: widget.size,
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(24),
-                  ),
-                ),
-              ),
-            ],
+        // Dim outside frame (cutout via path difference — works on Impeller & Skia)
+        Positioned.fill(
+          child: CustomPaint(
+            painter: _ScrimPainter(cutoutSize: widget.size, radius: 24),
           ),
         ),
         // Frame corners
@@ -88,6 +70,33 @@ class _ScannerOverlayState extends State<ScannerOverlay>
       ],
     );
   }
+}
+
+class _ScrimPainter extends CustomPainter {
+  _ScrimPainter({required this.cutoutSize, required this.radius});
+
+  final double cutoutSize;
+  final double radius;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final Rect full = Offset.zero & size;
+    final Rect hole = Rect.fromCenter(
+      center: full.center,
+      width: cutoutSize,
+      height: cutoutSize,
+    );
+    final Path path = Path.combine(
+      PathOperation.difference,
+      Path()..addRect(full),
+      Path()..addRRect(RRect.fromRectAndRadius(hole, Radius.circular(radius))),
+    );
+    canvas.drawPath(path, Paint()..color = Colors.black54);
+  }
+
+  @override
+  bool shouldRepaint(covariant _ScrimPainter oldDelegate) =>
+      oldDelegate.cutoutSize != cutoutSize || oldDelegate.radius != radius;
 }
 
 class _CornersPainter extends CustomPainter {

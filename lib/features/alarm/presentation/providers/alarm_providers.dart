@@ -47,6 +47,8 @@ class AlarmController extends StateNotifier<AsyncValue<void>> {
     int maxSnoozes = 3,
     int snoozeMinutes = 5,
     double volume = 1.0,
+    String? soundUri,
+    String? soundLabel,
   }) async {
     state = const AsyncValue<void>.loading();
     final Alarm alarm = Alarm(
@@ -62,6 +64,8 @@ class AlarmController extends StateNotifier<AsyncValue<void>> {
       snoozeMinutes: snoozeMinutes,
       usedSnoozes: 0,
       volume: volume,
+      soundUri: soundUri,
+      soundLabel: soundLabel,
     );
     await _repo.upsert(alarm);
     if (alarm.enabled) {

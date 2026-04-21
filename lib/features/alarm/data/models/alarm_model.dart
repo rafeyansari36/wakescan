@@ -29,6 +29,8 @@ class AlarmModel extends HiveObject {
     this.snoozeMinutes = 5,
     this.usedSnoozes = 0,
     this.volume = 1.0,
+    this.soundUri,
+    this.soundLabel,
   });
 
   @HiveField(0)
@@ -67,6 +69,12 @@ class AlarmModel extends HiveObject {
   @HiveField(11)
   double volume;
 
+  @HiveField(12)
+  String? soundUri;
+
+  @HiveField(13)
+  String? soundLabel;
+
   Alarm toEntity() => Alarm(
         id: id,
         hour: hour,
@@ -80,6 +88,8 @@ class AlarmModel extends HiveObject {
         snoozeMinutes: snoozeMinutes,
         usedSnoozes: usedSnoozes,
         volume: volume,
+        soundUri: soundUri,
+        soundLabel: soundLabel,
       );
 
   static AlarmModel fromEntity(Alarm a) => AlarmModel(
@@ -95,5 +105,7 @@ class AlarmModel extends HiveObject {
         snoozeMinutes: a.snoozeMinutes,
         usedSnoozes: a.usedSnoozes,
         volume: a.volume,
+        soundUri: a.soundUri,
+        soundLabel: a.soundLabel,
       );
 }

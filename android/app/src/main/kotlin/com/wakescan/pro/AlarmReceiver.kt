@@ -14,6 +14,7 @@ class AlarmReceiver : BroadcastReceiver() {
         val label = intent.getStringExtra(MainActivity.EXTRA_LABEL) ?: "Alarm"
         val vibrate = intent.getBooleanExtra(MainActivity.EXTRA_VIBRATE, true)
         val volume = intent.getFloatExtra(MainActivity.EXTRA_VOLUME, 1f)
+        val soundUri = intent.getStringExtra(MainActivity.EXTRA_SOUND)
 
         Log.i("AlarmReceiver", "Triggered id=$alarmId label=$label")
 
@@ -23,6 +24,7 @@ class AlarmReceiver : BroadcastReceiver() {
             putExtra(MainActivity.EXTRA_LABEL, label)
             putExtra(MainActivity.EXTRA_VIBRATE, vibrate)
             putExtra(MainActivity.EXTRA_VOLUME, volume)
+            if (soundUri != null) putExtra(MainActivity.EXTRA_SOUND, soundUri)
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             context.startForegroundService(svc)

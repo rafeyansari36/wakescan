@@ -22,9 +22,10 @@ object AlarmScheduler {
         label: String,
         vibrate: Boolean,
         volume: Float,
+        soundUri: String? = null,
     ) {
         val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        val pi = pendingIntent(context, alarmId, label, vibrate, volume, mutable = false)
+        val pi = pendingIntent(context, alarmId, label, vibrate, volume, soundUri, mutable = false)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !am.canScheduleExactAlarms()) {
             Log.w(TAG, "Cannot schedule exact alarms — falling back to inexact.")
@@ -37,13 +38,13 @@ object AlarmScheduler {
                 am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, pi)
             }
         }
-        persist(context, alarmId, triggerAtMillis, label, vibrate, volume)
-        Log.i(TAG, "scheduled id=$alarmId at=$triggerAtMillis label=$label")
+        persist(context, alarmId, triggerAtMillis, label, vibrate, volume, soundUri)
+        Log.i(TAG, "scheduled id=$alarmId at=$triggerAtMillis label=$label sound=${soundUri ?: "default"}")
     }
 
     fun cancel(context: Context, alarmId: Int) {
         val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        val pi = pendingIntent(context, alarmId, "", true, 1f, mutable = false)
+        val pi = pendingIntent(context, alarmId, "", true, 1f, null, mutable = false)
         am.cancel(pi)
         forget(context, alarmId)
         Log.i(TAG, "cancelled id=$alarmId")
@@ -55,6 +56,7 @@ object AlarmScheduler {
         label: String,
         vibrate: Boolean,
         volume: Float,
+        soundUri: String?,
         mutable: Boolean,
     ): PendingIntent {
         val intent = Intent(context, AlarmReceiver::class.java).apply {
@@ -63,6 +65,7 @@ object AlarmScheduler {
             putExtra(MainActivity.EXTRA_LABEL, label)
             putExtra(MainActivity.EXTRA_VIBRATE, vibrate)
             putExtra(MainActivity.EXTRA_VOLUME, volume)
+            if (soundUri != null) putExtra(MainActivity.EXTRA_SOUND, soundUri)
         }
         val flags = (PendingIntent.FLAG_UPDATE_CURRENT) or
             (if (mutable) PendingIntent.FLAG_MUTABLE else PendingIntent.FLAG_IMMUTABLE)
@@ -80,10 +83,12 @@ object AlarmScheduler {
         label: String,
         vibrate: Boolean,
         volume: Float,
+        soundUri: String?,
     ) {
-        prefs(context).edit()
-            .putString("$alarmId", "$triggerAtMillis|$label|$vibrate|$volume")
-            .apply()
+        // Label may contain '|', so sound goes last and we cap split() to limit=5.
+        // soundUri "" (empty) means "use default", to keep the format simple.
+        val encoded = "$triggerAtMillis|$label|$vibrate|$volume|${soundUri ?: ""}"
+        prefs(context).edit().putString("$alarmId", encoded).apply()
     }
 
     private fun forget(context: Context, alarmId: Int) {
@@ -95,15 +100,18 @@ object AlarmScheduler {
         val now = System.currentTimeMillis()
         sp.all.forEach { (key, value) ->
             val id = key.toIntOrNull() ?: return@forEach
-            val parts = (value as? String)?.split("|") ?: return@forEach
+            val raw = (value as? String) ?: return@forEach
+            // Split with limit=5 so any '|' in the label/soundUri doesn't misparse.
+            val parts = raw.split("|", limit = 5)
             if (parts.size < 4) return@forEach
             val ts = parts[0].toLongOrNull() ?: return@forEach
             val label = parts[1]
             val vibrate = parts[2].toBooleanStrictOrNull() ?: true
             val volume = parts[3].toFloatOrNull() ?: 1f
+            val soundUri = parts.getOrNull(4)?.takeIf { it.isNotEmpty() }
             // Skip past alarms; let Flutter's controller reschedule the next occurrence.
             if (ts > now) {
-                schedule(context, id, ts, label, vibrate, volume)
+                schedule(context, id, ts, label, vibrate, volume, soundUri)
             }
             BootReplayBuffer.add(mapOf("type" to "BOOT_RESTORED", "alarmId" to id))
         }

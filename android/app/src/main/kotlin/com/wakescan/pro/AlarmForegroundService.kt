@@ -12,6 +12,7 @@ import android.media.AudioAttributes
 import android.media.AudioManager
 import android.media.MediaPlayer
 import android.media.RingtoneManager
+import android.net.Uri
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
@@ -54,6 +55,7 @@ class AlarmForegroundService : Service() {
         val label = intent.getStringExtra(MainActivity.EXTRA_LABEL) ?: "Alarm"
         val vibrate = intent.getBooleanExtra(MainActivity.EXTRA_VIBRATE, true)
         val volume = intent.getFloatExtra(MainActivity.EXTRA_VOLUME, 1f)
+        val soundUri = intent.getStringExtra(MainActivity.EXTRA_SOUND)
 
         Log.i("AlarmService", "startAlarm id=$alarmId label=$label")
 
@@ -93,7 +95,7 @@ class AlarmForegroundService : Service() {
             startForeground(NOTIF_ID, notif)
         }
 
-        startSound(volume)
+        startSound(volume, soundUri)
         if (vibrate) startVibration()
 
         // Direct activity launch for the common case where the phone is
@@ -123,10 +125,41 @@ class AlarmForegroundService : Service() {
         stopSelf()
     }
 
-    private fun startSound(volume: Float) {
-        val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+    private fun startSound(volume: Float, soundUri: String?) {
+        val customUri: Uri? = soundUri?.takeIf { it.isNotEmpty() }?.let {
+            try { Uri.parse(it) } catch (t: Throwable) {
+                Log.w("AlarmService", "bad sound uri, falling back to default", t); null
+            }
+        }
+        val defaultUri: Uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
             ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
+
+        // Try the user-picked URI first; on any failure (deleted file, revoked
+        // permission, unsupported format) fall back to the system default so
+        // the alarm is NEVER silent.
+        if (customUri != null && tryBuildPlayer(customUri, volume)) {
+            // success
+        } else {
+            if (customUri != null) Log.w("AlarmService", "custom sound failed — using default")
+            if (!tryBuildPlayer(defaultUri, volume)) {
+                Log.e("AlarmService", "even default sound failed to start")
+            }
+        }
+
+        // Force alarm stream to safe-audible volume.
         try {
+            val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            val max = am.getStreamMaxVolume(AudioManager.STREAM_ALARM)
+            am.setStreamVolume(AudioManager.STREAM_ALARM,
+                (max * volume).toInt().coerceAtLeast(1), 0)
+        } catch (t: Throwable) {
+            Log.w("AlarmService", "setStreamVolume failed", t)
+        }
+    }
+
+    private fun tryBuildPlayer(uri: Uri, volume: Float): Boolean {
+        return try {
+            player?.release()
             player = MediaPlayer().apply {
                 setAudioAttributes(
                     AudioAttributes.Builder()
@@ -140,14 +173,12 @@ class AlarmForegroundService : Service() {
                 setOnPreparedListener { it.start() }
                 prepareAsync()
             }
-
-            // Force alarm stream to safe-audible volume.
-            val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
-            val max = am.getStreamMaxVolume(AudioManager.STREAM_ALARM)
-            am.setStreamVolume(AudioManager.STREAM_ALARM,
-                (max * volume).toInt().coerceAtLeast(1), 0)
+            true
         } catch (t: Throwable) {
-            Log.e("AlarmService", "sound start failed", t)
+            Log.w("AlarmService", "MediaPlayer failed for $uri", t)
+            try { player?.release() } catch (_: Throwable) {}
+            player = null
+            false
         }
     }
 

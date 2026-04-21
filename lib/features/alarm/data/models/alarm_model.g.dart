@@ -27,13 +27,15 @@ class AlarmModelAdapter extends TypeAdapter<AlarmModel> {
       snoozeMinutes: fields[9] as int? ?? 5,
       usedSnoozes: fields[10] as int? ?? 0,
       volume: fields[11] as double? ?? 1.0,
+      soundUri: fields[12] as String?,
+      soundLabel: fields[13] as String?,
     );
   }
 
   @override
   void write(BinaryWriter writer, AlarmModel obj) {
     writer
-      ..writeByte(12)
+      ..writeByte(14)
       ..writeByte(0)..write(obj.id)
       ..writeByte(1)..write(obj.hour)
       ..writeByte(2)..write(obj.minute)
@@ -45,7 +47,9 @@ class AlarmModelAdapter extends TypeAdapter<AlarmModel> {
       ..writeByte(8)..write(obj.maxSnoozes)
       ..writeByte(9)..write(obj.snoozeMinutes)
       ..writeByte(10)..write(obj.usedSnoozes)
-      ..writeByte(11)..write(obj.volume);
+      ..writeByte(11)..write(obj.volume)
+      ..writeByte(12)..write(obj.soundUri)
+      ..writeByte(13)..write(obj.soundLabel);
   }
 
   @override

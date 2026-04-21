@@ -72,6 +72,7 @@ class AlarmPlatformService {
           'label': alarm.label,
           'vibrate': alarm.vibrate,
           'volume': alarm.volume,
+          'soundUri': alarm.soundUri,
         }) ??
             false;
         AppLogger.i('scheduled alarm ${alarm.id} at $when -> $ok');
@@ -175,6 +176,45 @@ class AlarmPlatformService {
     if (!Platform.isAndroid) return;
     await _method.invokeMethod<void>('openOemAutostartSettings');
   }
+
+  /// Launches the system ringtone picker. Returns null if user cancelled.
+  Future<PickedSound?> pickSystemRingtone() async {
+    if (!Platform.isAndroid) return null;
+    try {
+      final Map<Object?, Object?>? res =
+          await _method.invokeMethod<Map<Object?, Object?>>('pickSystemRingtone');
+      if (res == null) return null;
+      final String? uri = res['uri'] as String?;
+      if (uri == null || uri.isEmpty) return null;
+      return PickedSound(uri: uri, title: (res['title'] as String?) ?? 'Ringtone');
+    } on PlatformException catch (e) {
+      AppLogger.e('pickSystemRingtone failed', e);
+      return null;
+    }
+  }
+
+  /// Opens the SAF document picker filtered to audio. Takes persistable URI
+  /// permission so the alarm can read the file days/reboots later.
+  Future<PickedSound?> pickAudioFile() async {
+    if (!Platform.isAndroid) return null;
+    try {
+      final Map<Object?, Object?>? res =
+          await _method.invokeMethod<Map<Object?, Object?>>('pickAudioFile');
+      if (res == null) return null;
+      final String? uri = res['uri'] as String?;
+      if (uri == null || uri.isEmpty) return null;
+      return PickedSound(uri: uri, title: (res['title'] as String?) ?? 'Audio file');
+    } on PlatformException catch (e) {
+      AppLogger.e('pickAudioFile failed', e);
+      return null;
+    }
+  }
+}
+
+class PickedSound {
+  const PickedSound({required this.uri, required this.title});
+  final String uri;
+  final String title;
 }
 
 class AlarmEvent {

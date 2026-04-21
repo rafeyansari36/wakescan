@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../data/models/alarm_model.dart';
 
+// Sentinel lets copyWith distinguish "clear the field to null" from "leave unchanged".
+const Object _sentinel = Object();
+
 /// Domain entity for an alarm. Immutable; mutations create copies.
 @immutable
 class Alarm {
@@ -18,6 +21,8 @@ class Alarm {
     this.snoozeMinutes = 5,
     this.usedSnoozes = 0,
     this.volume = 1.0,
+    this.soundUri,
+    this.soundLabel,
   });
 
   final String id;
@@ -35,6 +40,14 @@ class Alarm {
   final int usedSnoozes;
   final double volume;
 
+  /// null = system default alarm tone. Otherwise a content:// or file:// URI
+  /// playable by Android MediaPlayer (ringtone or SAF-picked audio file).
+  final String? soundUri;
+
+  /// Human-readable name shown in the alarm edit UI (e.g. "Morning Breeze"
+  /// for a ringtone or the filename for a device-picked audio file).
+  final String? soundLabel;
+
   /// Stable numeric ID for the AlarmManager / notification system.
   int get numericId => id.hashCode & 0x7fffffff;
 
@@ -50,6 +63,8 @@ class Alarm {
     int? snoozeMinutes,
     int? usedSnoozes,
     double? volume,
+    Object? soundUri = _sentinel,
+    Object? soundLabel = _sentinel,
   }) =>
       Alarm(
         id: id,
@@ -64,6 +79,8 @@ class Alarm {
         snoozeMinutes: snoozeMinutes ?? this.snoozeMinutes,
         usedSnoozes: usedSnoozes ?? this.usedSnoozes,
         volume: volume ?? this.volume,
+        soundUri: identical(soundUri, _sentinel) ? this.soundUri : soundUri as String?,
+        soundLabel: identical(soundLabel, _sentinel) ? this.soundLabel : soundLabel as String?,
       );
 
   Set<int> get effectiveWeekdays => switch (repeatMode) {
