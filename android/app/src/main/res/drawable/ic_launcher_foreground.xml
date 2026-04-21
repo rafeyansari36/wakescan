@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- All artwork lives within the 72dp safe-zone (centered 18..90). -->
+
+    <!-- Soft halo behind the scan-frame -->
+    <path android:pathData="M30,30 L78,30 L78,78 L30,78 Z"
+          android:fillAlpha="0.25">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="54"
+                android:centerY="54"
+                android:gradientRadius="32"
+                android:type="radial">
+                <item android:offset="0.0" android:color="#FFFFFF"/>
+                <item android:offset="1.0" android:color="#00FFFFFF"/>
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Top-left scanner corner -->
+    <path
+        android:pathData="M30,46 L30,34 Q30,30 34,30 L46,30"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="6.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"/>
+
+    <!-- Top-right scanner corner -->
+    <path
+        android:pathData="M62,30 L74,30 Q78,30 78,34 L78,46"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="6.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"/>
+
+    <!-- Bottom-left scanner corner -->
+    <path
+        android:pathData="M30,62 L30,74 Q30,78 34,78 L46,78"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="6.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"/>
+
+    <!-- Bottom-right scanner corner -->
+    <path
+        android:pathData="M62,78 L74,78 Q78,78 78,74 L78,62"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="6.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"/>
+
+    <!-- Horizontal scan line with glow gradient -->
+    <path android:pathData="M34,54 L74,54"
+          android:strokeWidth="3.5"
+          android:strokeLineCap="round">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:startX="34"
+                android:startY="54"
+                android:endX="74"
+                android:endY="54"
+                android:type="linear">
+                <item android:offset="0.0" android:color="#0000E0C7"/>
+                <item android:offset="0.5" android:color="#00E0C7"/>
+                <item android:offset="1.0" android:color="#0000E0C7"/>
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- QR-style finder dots: 3-square cluster suggesting a code being read -->
+    <path android:pathData="M40,44 L46,44 L46,50 L40,50 Z"
+          android:fillColor="#FFFFFF"
+          android:fillAlpha="0.85"/>
+    <path android:pathData="M62,44 L68,44 L68,50 L62,50 Z"
+          android:fillColor="#FFFFFF"
+          android:fillAlpha="0.85"/>
+    <path android:pathData="M40,58 L46,58 L46,64 L40,64 Z"
+          android:fillColor="#FFFFFF"
+          android:fillAlpha="0.85"/>
+
+    <!-- Alarm-bell badge (lower-right inside safe zone) -->
+    <path android:pathData="M68,66 m-9,0 a9,9 0 1,0 18,0 a9,9 0 1,0 -18,0 Z"
+          android:fillColor="#FFFFFF"/>
+
+    <!-- Bell glyph inside the badge -->
+    <path
+        android:pathData="M64.5,68.5 L71.5,68.5 M68,62 C70.2,62 71.8,63.6 71.8,65.8 L71.8,67 L64.2,67 L64.2,65.8 C64.2,63.6 65.8,62 68,62 Z M67,70 C67,70.8 67.4,71.2 68,71.2 C68.6,71.2 69,70.8 69,70"
+        android:strokeColor="#FF4D6D"
+        android:strokeWidth="1.4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="#FF4D6D"/>
+</vector>
